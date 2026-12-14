@@ -1,0 +1,146 @@
+<header class="topbar">
+  <div>
+    <h1>CampusQuest</h1>
+    <p>Eventi universitari, punti e nuove esperienze.</p>
+  </div>
+
+  <div class="actions" *ngIf="currentUser as user; else guestHeader">
+    <strong>{{ user.name }}</strong>
+    <button type="button" class="secondary" [disabled]="accessPending" (click)="logout()">Esci</button>
+  </div>
+  <ng-template #guestHeader>
+    <button type="button" class="secondary" [disabled]="accessPending" (click)="showAccess = !showAccess">
+      {{ showAccess ? 'Chiudi accesso' : 'Accedi' }}
+    </button>
+  </ng-template>
+</header>
+
+<main class="page">
+  <p *ngIf="message" class="message" [class.message-error]="messageIsError" [attr.role]="messageIsError ? 'alert' : 'status'">{{ message }}</p>
+
+  <section class="panel access-panel" *ngIf="showAccess && !currentUser">
+    <h2>Accedi a CampusQuest</h2>
+    <form class="admin-form" #accessForm="ngForm" (ngSubmit)="access()">
+      <label>Tipo di accesso
+        <select name="accessMode" [(ngModel)]="accessMode" [disabled]="accessPending">
+          <option value="login">Studente</option>
+          <option value="register">Registrazione studente</option>
+          <option value="admin">Amministratore</option>
+        </select>
+      </label>
+      <ng-container *ngIf="accessMode !== 'admin'; else adminAccess">
+        <label>Nome <input name="nome" [(ngModel)]="student.nome" maxlength="39" required></label>
+        <label>Cognome <input name="cognome" [(ngModel)]="student.cognome" maxlength="40" required></label>
+        <label>Matricola <input name="matricola" [(ngModel)]="student.matricola" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" required></label>
+      </ng-container>
+      <ng-template #adminAccess>
+        <label>Chiave amministratore <input name="adminKey" type="password" [(ngModel)]="adminKey" maxlength="256" required></label>
+      </ng-template>
+      <button type="submit" [disabled]="accessForm.invalid || accessPending">
+        {{ accessMode === 'register' ? 'Registrati' : 'Accedi' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="profile-grid" *ngIf="profile as currentProfile">
+    <article class="panel profile-card">
+      <h2>Il mio profilo</h2>
+      <p><strong>{{ currentProfile.user.name }}</strong> · {{ currentProfile.level }}</p>
+      <p class="points">{{ currentProfile.user.points }} punti</p>
+      <div class="badges" *ngIf="currentProfile.badges.length; else noBadges">
+        <span class="badge" *ngFor="let badge of currentProfile.badges" [title]="badge.description">
+          {{ badge.name }}
+        </span>
+      </div>
+      <ng-template #noBadges><p class="muted">Nessun badge ottenuto.</p></ng-template>
+    </article>
+
+    <article class="panel">
+      <h2>Classifica studenti</h2>
+      <ol class="leaderboard">
+        <li *ngFor="let item of leaderboard">
+          <span>{{ item.name }}</span>
+          <strong>{{ item.points }} pt</strong>
+        </li>
+      </ol>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="section-title">
+      <div>
+        <h2>Eventi disponibili</h2>
+    <p *ngIf="!currentUser" class="muted">Accedi come studente per iscriverti.</p>
+        <p class="muted">Filtra il catalogo e scegli il tuo prossimo obiettivo.</p>
+      </div>
+      <button class="secondary" (click)="resetFilters()">Ripristina filtri</button>
+    </div>
+
+    <div class="filters">
+      <label>Categoria <input [(ngModel)]="categoryFilter" placeholder="es. Tecnologia"></label>
+      <label>Città <input [(ngModel)]="cityFilter" placeholder="es. Ferrara"></label>
+      <button (click)="loadEvents()">Cerca</button>
+    </div>
+
+    <div class="events-grid">
+      <article class="event-card" *ngFor="let event of events">
+        <div class="event-heading">
+          <span class="tag">{{ event.category }}</span>
+          <span>{{ event.remainingPlaces }} posti</span>
+        </div>
+        <h3>{{ event.title }}</h3>
+        <p>{{ event.description }}</p>
+        <p class="muted">{{ event.city }} · {{ event.eventDate | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p class="muted">Iscritti: {{ event.enrolled }}/{{ event.capacity }}</p>
+
+        <div class="actions">
+          <button *ngIf="isStudent" [disabled]="event.remainingPlaces === 0" (click)="enroll(event)">
+            Iscriviti
+          </button>
+          <button class="secondary" (click)="showWeather(event)">Meteo</button>
+          <button *ngIf="isAdmin" class="secondary" (click)="editEvent(event)">Modifica</button>
+          <button *ngIf="isAdmin" class="danger" (click)="deleteEvent(event)">Elimina</button>
+        </div>
+
+        <p class="weather" *ngIf="weatherByEvent[event.id] as weather">
+          {{ weather.city }}: {{ weather.description }}
+          <span *ngIf="weather.temperature !== null">· {{ weather.temperature }} °C</span>
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="two-columns" *ngIf="currentUser">
+    <article class="panel" *ngIf="isStudent">
+      <h2>Le mie iscrizioni</h2>
+      <p class="muted" *ngIf="enrollments.length === 0">Non hai ancora effettuato iscrizioni.</p>
+      <div class="enrollment" *ngFor="let enrollment of enrollments">
+        <div>
+          <strong>{{ enrollment.eventTitle }}</strong>
+          <span>{{ enrollment.eventDate | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <button *ngIf="enrollment.status === 'ACTIVE'" class="danger" (click)="cancelEnrollment(enrollment)">
+          Annulla
+        </button>
+        <span *ngIf="enrollment.status !== 'ACTIVE'" class="muted">Annullata</span>
+      </div>
+    </article>
+
+    <article class="panel" *ngIf="isAdmin">
+      <h2>{{ editingEventId ? 'Modifica evento' : 'Nuovo evento' }}</h2>
+      <form class="admin-form" (ngSubmit)="saveEvent()">
+        <label>Titolo <input name="title" [(ngModel)]="eventForm.title" required></label>
+        <label>Descrizione <textarea name="description" [(ngModel)]="eventForm.description" required></textarea></label>
+        <label>Categoria <input name="category" [(ngModel)]="eventForm.category" required></label>
+        <label>Città <input name="city" [(ngModel)]="eventForm.city" required></label>
+        <label>Data e ora <input name="eventDate" type="datetime-local" [(ngModel)]="eventForm.eventDate" required></label>
+        <label>Capienza <input name="capacity" type="number" min="1" [(ngModel)]="eventForm.capacity" required></label>
+        <label class="checkbox"><input name="active" type="checkbox" [(ngModel)]="eventForm.active"> Evento attivo</label>
+        <div class="actions">
+          <button type="submit">Salva evento</button>
+          <button type="button" class="secondary" (click)="clearEventForm()">Pulisci</button>
+        </div>
+      </form>
+    </article>
+  </section>
+</main>
