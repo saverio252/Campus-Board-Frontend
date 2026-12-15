@@ -77,9 +77,14 @@
     </div>
 
     <div class="filters">
-      <label>Categoria <input [(ngModel)]="categoryFilter" placeholder="es. Tecnologia"></label>
+      <label>Categoria
+        <select [ngModel]="categoryFilter" (ngModelChange)="categoryFilter = $event; applyFilters()">
+          <option value="">Generico (tutte le categorie)</option>
+          <option *ngFor="let category of catalogCategories" [value]="category.toLowerCase()">{{ category }}</option>
+        </select>
+      </label>
       <label>Città <input [(ngModel)]="cityFilter" placeholder="es. Ferrara"></label>
-      <button (click)="loadEvents()">Cerca</button>
+      <button (click)="applyFilters()">Cerca</button>
     </div>
 
     <div class="events-grid">
@@ -131,7 +136,12 @@
       <form class="admin-form" (ngSubmit)="saveEvent()">
         <label>Titolo <input name="title" [(ngModel)]="eventForm.title" required></label>
         <label>Descrizione <textarea name="description" [(ngModel)]="eventForm.description" required></textarea></label>
-        <label>Categoria <input name="category" [(ngModel)]="eventForm.category" required></label>
+        <label>Categoria
+          <select name="category" [(ngModel)]="eventForm.category" required>
+            <option *ngIf="editingEventId && !eventCategories.includes(eventForm.category)" [value]="eventForm.category">{{ eventForm.category }}</option>
+            <option *ngFor="let category of eventCategories" [value]="category">{{ category }}</option>
+          </select>
+        </label>
         <label>Città <input name="city" [(ngModel)]="eventForm.city" required></label>
         <label>Data e ora <input name="eventDate" type="datetime-local" [(ngModel)]="eventForm.eventDate" required></label>
         <label>Capienza <input name="capacity" type="number" min="1" [(ngModel)]="eventForm.capacity" required></label>

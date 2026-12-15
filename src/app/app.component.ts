@@ -20,6 +20,9 @@ export class AppComponent implements OnInit {
   student = { nome: '', cognome: '', matricola: '' };
   adminKey = '';
   events: CampusEvent[] = [];
+  catalogCategories: string[] = [];
+  readonly eventCategories = ['Tecnologia', 'Sport', 'Carriera', 'Cultura', 'Formazione', 'Sociale', 'Altro'];
+  private catalogEvents: CampusEvent[] = [];
   enrollments: Enrollment[] = [];
   leaderboard: LeaderboardItem[] = [];
   profile?: Profile;
@@ -106,16 +109,35 @@ export class AppComponent implements OnInit {
   }
 
   loadEvents(): void {
-    this.api.events(this.categoryFilter, this.cityFilter).subscribe({
-      next: events => this.events = events,
+    this.api.events('', '').subscribe({
+      next: events => {
+        this.catalogEvents = events;
+        const categories = new Map<string, string>();
+        for (const event of events) {
+          const label = event.category.trim();
+          const key = label.toLowerCase();
+          if (label && !categories.has(key)) categories.set(key, label);
+        }
+        this.catalogCategories = [...categories.values()].sort((a, b) => a.localeCompare(b, 'it'));
+        if (!categories.has(this.categoryFilter)) this.categoryFilter = '';
+        this.applyFilters();
+      },
       error: error => this.showError(error)
     });
+  }
+
+  applyFilters(): void {
+    const city = this.cityFilter.trim().toLowerCase();
+    this.events = this.catalogEvents.filter(event =>
+      (!this.categoryFilter || event.category.trim().toLowerCase() === this.categoryFilter) &&
+      event.city.toLowerCase().includes(city)
+    );
   }
 
   resetFilters(): void {
     this.categoryFilter = '';
     this.cityFilter = '';
-    this.loadEvents();
+    this.applyFilters();
   }
 
   enroll(event: CampusEvent): void {
