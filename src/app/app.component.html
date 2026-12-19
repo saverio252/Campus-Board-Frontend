@@ -1,6 +1,6 @@
 <header class="topbar">
   <div>
-    <h1>CampusQuest</h1>
+    <h1>Campus Board</h1>
     <p>Eventi universitari, punti e nuove esperienze.</p>
   </div>
 
@@ -19,7 +19,7 @@
   <p *ngIf="message" class="message" [class.message-error]="messageIsError" [attr.role]="messageIsError ? 'alert' : 'status'">{{ message }}</p>
 
   <section class="panel access-panel" *ngIf="showAccess && !currentUser">
-    <h2>Accedi a CampusQuest</h2>
+    <h2>Accedi a Campus Board</h2>
     <form class="admin-form" #accessForm="ngForm" (ngSubmit)="access()">
       <label>Tipo di accesso
         <select name="accessMode" [(ngModel)]="accessMode" [disabled]="accessPending">

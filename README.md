@@ -1,4 +1,4 @@
-# CampusQuest Frontend
+# Campus Board Frontend
 
 Interfaccia Angular per consultare gli eventi universitari, accedere e gestire le proprie iscrizioni.
 
